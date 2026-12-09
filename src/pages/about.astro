@@ -1,10 +1,12 @@
 ---
-import Shell from '../layouts/Shell.astro';
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import { SITE } from '../config';
 ---
-<Shell title="关于" bannerTitle="关于我" bannerSub="AI 应用开发者">
-  <div class="reveal"><div class="glass p-6 md:p-10">
-    <div class="prose max-w-none dark:prose-invert prose-headings:scroll-mt-24">
+<Base title="关于" shape="sphere">
+  <PageHead en="About" cn="关于我" note="AI 应用开发者" />
+  <div class="wrap">
+    <div class="prose reveal" style="max-width:46rem">
       <p>你好,我是 tongtong。我做 AI Agent、自动化工具和 AI 应用,喜欢把做过的东西整理成文章。</p>
       <h2>我在做什么</h2>
       <ul>
@@ -18,5 +20,5 @@ import { SITE } from '../config';
       <p><a href={SITE.github} target="_blank" rel="noopener">GitHub @waterbrother666</a>{SITE.email && <> · <a href={`mailto:${SITE.email}`}>{SITE.email}</a></>}</p>
       <p><em>这页是占位介绍,请改成你自己的内容(文件:src/pages/about.astro)。</em></p>
     </div>
-  </div></div>
-</Shell>
+  </div>
+</Base>

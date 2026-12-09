@@ -3,7 +3,7 @@ import { GISCUS } from '../config';
 const ok = GISCUS.repo && GISCUS.repoId && GISCUS.categoryId;
 ---
 {ok ? (
-  <section class="mt-16 border-t border-slate-200 pt-8 dark:border-slate-800">
+  <section style="margin-top:4rem;padding-top:2rem;border-top:1px solid var(--line)">
     <div id="giscus-box"></div>
     <script is:inline define:vars={{ G: GISCUS }}>
       var s = document.createElement('script');

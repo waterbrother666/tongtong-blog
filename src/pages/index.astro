@@ -1,10 +1,61 @@
 ---
 import { getCollection } from 'astro:content';
-import Shell from '../layouts/Shell.astro';
-import PostItem from '../components/PostItem.astro';
+import Base from '../layouts/Base.astro';
+import Row from '../components/Row.astro';
+import { SITE } from '../config';
+import { avatar } from '../lib/avatar';
+import { fmtDate } from '../lib/text';
+import { getSeries } from '../lib/tutorials';
 const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const series = await getSeries();
+const n2 = (n: number) => String(n).padStart(2, '0');
+const band = ['Writing', 'Tutorials', 'Projects', 'Archive'];
 ---
-<Shell banner="full">
-  <div class="mb-4 flex items-end justify-between px-1"><h2 class="text-xl font-bold">最新文章</h2><a href="/blog" class="text-sm text-[var(--violet)]">全部 →</a></div>
-  <div class="space-y-5">{posts.map((p, i) => <PostItem post={p} delay={i * 60} />)}</div>
-</Shell>
+<Base pose="hero" shape="knot">
+  <section class="hero">
+    <p class="hero-tag l fade">№ <b data-seed>0000</b></p>
+    <p class="hero-tag r fade">{SITE.tagline}</p>
+    <h1 class="hero-name"><span class="sr-only">{SITE.author} · {SITE.tagline}</span><span class="rise" aria-hidden="true">{[...SITE.author.toUpperCase()].map((c, i) => <span style={`--i:${i}`}>{c}</span>)}</span></h1>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div>{[0, 1].map(() => <span>{band.map((b) => <>{b} <em>✳</em> </>)}</span>)}</div></div>
+
+  <section class="sec">
+    <div class="me">
+      {avatar && <a href="/about" class="me-pic reveal"><img src={`/${avatar}`} alt={SITE.author} /></a>}
+      <div class="reveal" style="--d:120ms">
+        <p class="me-say">通通的小站。<br />做 AI 应用，<em>也写下来。</em></p>
+        <div class="me-links">
+          <a href={SITE.github} target="_blank" rel="noopener" class="btn mag">GitHub ↗</a>
+          <a href={SITE.twitter} target="_blank" rel="noopener" class="btn mag">X ↗</a>
+          <a href="/about" class="btn mag">关于我 →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <header class="sec-head"><h2 data-drift="-90">Writing<sup>({n2(posts.length)})</sup></h2><p>最新文章</p></header>
+    <ol class="rows">
+      {posts.slice(0, 5).map((p, i) => <Row href={`/blog/${p.id}`} no={i + 1} title={p.data.title} meta={p.data.tags.slice(0, 2).join(' / ')} date={fmtDate(p.data.date)} desc={p.data.description} delay={i * 50} />)}
+    </ol>
+    {posts.length > 5 && <div class="more"><a href="/blog" class="btn mag">全部 {posts.length} 篇 →</a></div>}
+  </section>
+
+  <section class="sec">
+    <header class="sec-head"><h2 data-drift="90">Projects<sup>({n2(projects.length)})</sup></h2><p>做过的项目</p></header>
+    <ol class="rows">
+      {projects.map((p, i) => <Row href={`/projects/${p.id}`} no={i + 1} title={p.data.title} meta={p.data.tags.slice(0, 2).join(' / ')} date={p.data.private ? '私有项目' : '开源'} desc={p.data.highlight ?? p.data.description} peek={p.data.cover} delay={i * 50} />)}
+    </ol>
+  </section>
+
+  {series.length > 0 && (
+    <section class="sec">
+      <header class="sec-head"><h2 data-drift="-90">Tutorials<sup>({n2(series.length)})</sup></h2><p>成系列的教程</p></header>
+      <ol class="rows">
+        {series.map((s, i) => <Row href={`/tutorials/${s.series}`} no={i + 1} title={s.title} meta={`${s.chapters.length} 章`} date={fmtDate(s.updated)} desc={s.description} peek={s.cover} delay={i * 50} />)}
+      </ol>
+    </section>
+  )}
+</Base>

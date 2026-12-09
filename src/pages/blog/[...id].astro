@@ -1,9 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
-import Shell from '../../layouts/Shell.astro';
+import Base from '../../layouts/Base.astro';
 import Giscus from '../../components/Giscus.astro';
-import { fmtDate, readInfo } from '../../lib/cover';
-import { vtName } from '../../lib/vt';
+import { fmtDate, readInfo } from '../../lib/text';
 export async function getStaticPaths() {
   const posts = await getCollection('posts', (p) => !p.data.draft);
   return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
@@ -13,30 +12,25 @@ const { Content, headings } = await render(post);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const { chars, min } = readInfo(post.body);
 ---
-<Shell title={post.data.title} description={post.data.description} bannerTitle={post.data.title} bannerSub={`${fmtDate(post.data.date)} · ${post.data.category} · ${chars} 字 · 约 ${min} 分钟`} vt={vtName('title-post', post.id)} sidebar={false}>
-  <div class="lg:grid lg:grid-cols-[1fr_15rem] lg:gap-6">
-    <article class="min-w-0">
-      <div class="glass p-6 md:p-10">
-        <div class="mb-6 flex flex-wrap items-center gap-2">
-          <a href="/blog" class="text-sm" style="color:var(--muted)">← 返回文章</a>
-          {post.data.tags.map((t, i) => <a href={`/tags/${t}`} class:list={['chip', i % 2 && 'chip-cyan']}>#{t}</a>)}
-        </div>
-        <div class="prose max-w-none dark:prose-invert prose-headings:scroll-mt-24"><Content /></div>
-        <Giscus />
-      </div>
+<Base title={post.data.title} description={post.data.description} pose="dust" shape="ribbon">
+  <header class="ahead">
+    <a href="/blog" class="back fade">← 文章</a>
+    <p class="ahead-meta fade"><b>{fmtDate(post.data.date)}</b> · {post.data.category} · {chars} 字 · 约 {min} 分钟</p>
+    <h1><span class="rise"><span>{post.data.title}</span></span></h1>
+    <div class="chips fade">{post.data.tags.map((t) => <a href={`/tags/${t}`} class="chip">#{t}</a>)}</div>
+  </header>
+  <div class="read">
+    <article>
+      <div class="prose"><Content /></div>
+      <Giscus />
     </article>
     {toc.length > 0 && (
-      <aside class="mt-6 hidden lg:mt-0 lg:block">
-        <nav class="glass sticky top-24 p-5 text-sm">
-          <p class="mb-3 font-semibold">目录</p>
-          <ul class="space-y-2 border-l" style="border-color:var(--glass-border)">
-            {toc.map((h) => <li style={`padding-left:${(h.depth - 2) * 12 + 12}px`}><a href={`#${h.slug}`} data-slug={h.slug} class="toc-link block transition-colors hover:text-[var(--violet)]" style="color:var(--muted)">{h.text}</a></li>)}
-          </ul>
-        </nav>
+      <aside class="side">
+        <div class="toc-wrap">
+          <p class="side-t">目录</p>
+          <ul class="toc">{toc.map((h) => <li style={`--depth:${h.depth - 2}`}><a href={`#${h.slug}`} data-slug={h.slug} class="toc-link">{h.text}</a></li>)}</ul>
+        </div>
       </aside>
     )}
   </div>
-</Shell>
-<style is:global>
-  .toc-link.active { color: var(--violet) !important; font-weight: 600; }
-</style>
+</Base>

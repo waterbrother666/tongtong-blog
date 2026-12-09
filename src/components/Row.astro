@@ -1,0 +1,15 @@
+---
+// 目录式列表的一行:编号、大标题、标签、日期;悬浮时整行变成亮色并露出简介
+interface Props { href: string; no: number | string; title: string; meta?: string; date?: string; desc?: string; peek?: string; delay?: number; }
+const { href, no, title, meta, date, desc, peek, delay = 0 } = Astro.props;
+---
+<li class="reveal" style={`--d:${delay}ms`}>
+  <a href={href} class="row" data-peek={peek}>
+    <span class="row-no">{typeof no === 'number' ? String(no).padStart(2, '0') : no}</span>
+    <span class="row-title">{title}</span>
+    <span class="row-meta">{meta}</span>
+    <span class="row-date">{date}</span>
+    <span class="row-arr" aria-hidden="true">↗</span>
+    {desc && <span class="row-desc">{desc}</span>}
+  </a>
+</li>

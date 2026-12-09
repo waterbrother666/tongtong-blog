@@ -1,9 +1,20 @@
 ---
 import { getCollection } from 'astro:content';
-import Shell from '../../layouts/Shell.astro';
-import PostItem from '../../components/PostItem.astro';
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Row from '../../components/Row.astro';
+import { fmtDate } from '../../lib/text';
 const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
+const counts = new Map<string, number>();
+posts.forEach((p) => p.data.tags.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1)));
+const tags = [...counts].sort((a, b) => b[1] - a[1]);
 ---
-<Shell title="文章" bannerTitle="文章" bannerSub={`共 ${posts.length} 篇`}>
-  <div class="space-y-5">{posts.map((p, i) => <PostItem post={p} delay={i * 60} />)}</div>
-</Shell>
+<Base title="文章" shape="ribbon">
+  <PageHead en="Writing" cn="文章" count={posts.length} />
+  <div class="wrap">
+    <div class="chips fade" style="margin:0 0 2.5rem">{tags.map(([t, n]) => <a href={`/tags/${t}`} class="chip">#{t} <span class="mono">{n}</span></a>)}</div>
+    <ol class="rows">
+      {posts.map((p, i) => <Row href={`/blog/${p.id}`} no={i + 1} title={p.data.title} meta={p.data.tags.slice(0, 2).join(' / ')} date={fmtDate(p.data.date)} desc={p.data.description} delay={i * 50} />)}
+    </ol>
+  </div>
+</Base>

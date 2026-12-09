@@ -1,27 +1,29 @@
 ---
 import { getCollection } from 'astro:content';
-import Shell from '../layouts/Shell.astro';
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import Heatmap from '../components/Heatmap.astro';
-import { fmtDate } from '../lib/cover';
-import { vtName } from '../lib/vt';
+import Row from '../components/Row.astro';
+import { fmtDate } from '../lib/text';
 import { getSeries, chapterSlug } from '../lib/tutorials';
 const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
 const byYear = new Map<number, typeof posts>();
-for (const p of posts) { const y = p.data.date.getFullYear(); byYear.set(y, [...(byYear.get(y) ?? []), p]); }
+for (const p of posts) { const y = p.data.date.getUTCFullYear(); byYear.set(y, [...(byYear.get(y) ?? []), p]); }
 // 热力图把文章和教程章节都算进去
 const chapters = (await getSeries()).flatMap((s) => s.chapters.map((c) => ({ date: c.data.date, title: `教程 · ${c.data.title}`, href: `/tutorials/${s.series}/${chapterSlug(c)}` })));
 const activity = [...posts.map((p) => ({ date: p.data.date, title: p.data.title, href: `/blog/${p.id}` })), ...chapters];
 ---
-<Shell title="归档" bannerTitle="归档" bannerSub={`共 ${posts.length} 篇`}>
-  <div class="reveal mb-6"><div class="glass p-6 md:p-8"><Heatmap items={activity} /></div></div>
-  <div class="reveal" style="--d:120ms"><div class="glass p-6 md:p-8">
+<Base title="归档" shape="sphere">
+  <PageHead en="Archive" cn="归档" count={posts.length} />
+  <div class="wrap">
+    <div class="reveal"><Heatmap items={activity} /></div>
     {[...byYear].map(([y, list]) => (
-      <section class="mb-8 last:mb-0">
-        <h2 class="grad-text mb-4 w-fit text-2xl font-extrabold">{y}</h2>
-        <ul class="timeline space-y-4 pl-6">
-          {list.map((p, i) => <li class="tl-item reveal flex gap-4" style={`--d:${200 + i * 90}ms`}><time class="w-24 shrink-0 font-mono text-sm" style="color:var(--muted)">{fmtDate(p.data.date)}</time><a href={`/blog/${p.id}`} class="transition hover:text-[var(--violet)]" data-vt={vtName('title-post', p.id)}>{p.data.title}</a></li>)}
-        </ul>
+      <section class="year">
+        <h2 class="reveal">{y}</h2>
+        <ol class="rows">
+          {list.map((p, i) => <Row href={`/blog/${p.id}`} no={fmtDate(p.data.date).slice(5).replace('-', '.')} title={p.data.title} meta={p.data.tags.slice(0, 2).join(' / ')} desc={p.data.description} delay={i * 50} />)}
+        </ol>
       </section>
     ))}
-  </div></div>
-</Shell>
+  </div>
+</Base>

@@ -1,8 +1,8 @@
 ---
-import Shell from '../../../layouts/Shell.astro';
+import Base from '../../../layouts/Base.astro';
+import Row from '../../../components/Row.astro';
 import { getSeries, chapterSlug } from '../../../lib/tutorials';
-import { fmtDate, readInfo } from '../../../lib/cover';
-import { vtName } from '../../../lib/vt';
+import { fmtDate, readInfo } from '../../../lib/text';
 export async function getStaticPaths() {
   const all = await getSeries();
   return all.map((s) => ({ params: { series: s.series }, props: { s } }));
@@ -10,24 +10,17 @@ export async function getStaticPaths() {
 const { s } = Astro.props;
 const first = s.chapters[0];
 ---
-<Shell title={s.title} description={s.description} bannerTitle={s.title} bannerSub={`${s.chapters.length} 章 · 更新于 ${fmtDate(s.updated)}`} vt={vtName('title-series', s.series)} sidebar={false}>
-  <div class="reveal"><div class="glass p-6 md:p-10">
-    <a href="/tutorials" class="text-sm" style="color:var(--muted)">← 全部教程</a>
-    <p class="mt-4 leading-relaxed" style="color:var(--muted)">{s.description}</p>
-    <a href={`/tutorials/${s.series}/${chapterSlug(first)}`} class="btn mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium text-white" style="background:linear-gradient(90deg,var(--violet),var(--cyan))">开始阅读 →</a>
-    <ol class="mt-8 space-y-3">
-      {s.chapters.map((c) => (
-        <li>
-          <a href={`/tutorials/${s.series}/${chapterSlug(c)}`} class="tilt glass group flex items-center gap-4 p-4">
-            <span class="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl font-mono text-sm font-bold text-white" style="background:linear-gradient(135deg,var(--violet),var(--cyan))">{String(c.data.order).padStart(2, '0')}</span>
-            <span class="relative min-w-0 flex-1">
-              <span class="block w-fit font-semibold transition-colors group-hover:text-[var(--violet)]" data-vt={vtName('title-chapter', c.id)}>{c.data.title}</span>
-              <span class="mt-0.5 block line-clamp-1 text-sm" style="color:var(--muted)">{c.data.description}</span>
-            </span>
-            <span class="relative hidden text-xs sm:block" style="color:var(--muted)">约 {readInfo(c.body).min} 分钟</span>
-          </a>
-        </li>
-      ))}
+<Base title={s.title} description={s.description} shape="helix">
+  <header class="ahead">
+    <a href="/tutorials" class="back fade">← 教程</a>
+    <p class="ahead-meta fade"><b>{String(s.chapters.length).padStart(2, '0')}</b> 章 · 更新于 {fmtDate(s.updated)}</p>
+    <h1><span class="rise"><span>{s.title}</span></span></h1>
+    <p class="fade" style="margin-top:1.6rem;max-width:40rem;line-height:1.9;color:var(--dim)">{s.description}</p>
+    <div class="fade" style="margin-top:2rem"><a href={`/tutorials/${s.series}/${chapterSlug(first)}`} class="btn solid mag">开始阅读 →</a></div>
+  </header>
+  <div class="wrap">
+    <ol class="rows">
+      {s.chapters.map((c, i) => <Row href={`/tutorials/${s.series}/${chapterSlug(c)}`} no={c.data.order} title={c.data.title} meta={`约 ${readInfo(c.body).min} 分钟`} date={fmtDate(c.data.date)} desc={c.data.description} delay={i * 50} />)}
     </ol>
-  </div></div>
-</Shell>
+  </div>
+</Base>

@@ -1,7 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
-import Shell from '../../layouts/Shell.astro';
-import PostItem from '../../components/PostItem.astro';
+import Base from '../../layouts/Base.astro';
+import Row from '../../components/Row.astro';
+import { fmtDate } from '../../lib/text';
 export async function getStaticPaths() {
   const posts = await getCollection('posts', (p) => !p.data.draft);
   const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
@@ -13,6 +14,15 @@ export async function getStaticPaths() {
 const { tag } = Astro.params;
 const { posts } = Astro.props;
 ---
-<Shell title={`#${tag}`} bannerTitle={`#${tag}`} bannerSub={`${posts.length} 篇文章`}>
-  <div class="space-y-5">{posts.map((p, i) => <PostItem post={p} delay={i * 60} />)}</div>
-</Shell>
+<Base title={`#${tag}`} shape="knot">
+  <header class="ahead">
+    <a href="/tags" class="back fade">← 标签</a>
+    <p class="ahead-meta fade"><b>{String(posts.length).padStart(2, '0')}</b> 篇文章</p>
+    <h1><span class="rise"><span>#{tag}</span></span></h1>
+  </header>
+  <div class="wrap">
+    <ol class="rows">
+      {posts.map((p, i) => <Row href={`/blog/${p.id}`} no={i + 1} title={p.data.title} meta={p.data.tags.slice(0, 2).join(' / ')} date={fmtDate(p.data.date)} desc={p.data.description} delay={i * 50} />)}
+    </ol>
+  </div>
+</Base>

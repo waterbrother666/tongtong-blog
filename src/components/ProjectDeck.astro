@@ -3,7 +3,7 @@
 ---
 <noscript><style>.deck .deck-grid { visibility: visible !important; }</style></noscript>
 <div class="deck collapsed" data-deck>
-  <div class="deck-grid grid gap-6 sm:grid-cols-2 lg:grid-cols-3" style="visibility:hidden">
+  <div class="deck-grid" style="visibility:hidden">
     <slot />
   </div>
   <button type="button" class="deck-hint" data-deck-hint aria-label="展开项目卡牌">
@@ -12,13 +12,25 @@
 </div>
 
 <style is:global>
-  .deck { position: relative; }
-  .deck-grid { transition: height 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .deck { position: relative; margin-bottom: 4rem; }
+  .deck-grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); transition: height 0.6s var(--ease); }
   .deck-grid > .dcard {
-    transform-origin: 50% 110%;
+    position: relative; perspective: 1400px; transform-origin: 50% 110%;
     transition: transform 0.65s cubic-bezier(0.2, 0.9, 0.25, 1.05), opacity 0.4s;
     transition-delay: calc(var(--i, 0) * 70ms);
   }
+
+  .card { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--surface); border: 1px solid var(--line); transition: border-color 0.3s; }
+  .card-cover { position: relative; height: 11rem; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; }
+  .card-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; filter: grayscale(1) contrast(1.05); transition: filter 0.5s, scale 0.9s var(--ease); }
+  .card-cover span { font: 900 7rem/1 var(--font-display); color: var(--line); }
+  .card-cover b { position: absolute; right: 0; top: 0; padding: 0.3rem 0.6rem; font: 500 0.68rem var(--font-sans); letter-spacing: 0.08em; background: var(--acid); color: var(--on-acid); }
+  .card-body { display: flex; flex: 1; flex-direction: column; padding: 1.3rem; }
+  .card h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
+  .card p { flex: 1; margin-top: 0.6rem; font-size: 0.88rem; line-height: 1.75; color: var(--dim); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 1rem; }
+  .deck:not(.collapsed) .card:hover { border-color: var(--ink); }
+  .deck:not(.collapsed) .card:hover img, .dcard.is-active .card img { filter: none; scale: 1.05; }
 
   /* 收起:扇形握牌 */
   .deck.collapsed .deck-grid > .dcard {
@@ -29,57 +41,43 @@
     transition-duration: 0.45s;
   }
   .deck.collapsed .deck-grid > .dcard * { pointer-events: none; }
-  .deck.collapsed .deck-grid > .dcard .tilt { transform: none !important; }
-
-  /* 悬浮(由脚本判定):这张置顶上抬放大,邻居让开 */
+  /* 悬浮(由脚本判定):这张置顶上抬放大,邻居让开;两侧的牌略暗,显出层次 */
   .deck.collapsed .deck-grid > .dcard.is-active { --lift: -34px; --s: 1.05; z-index: 30; }
-  .deck.collapsed .deck-grid > .dcard.is-active .glass {
-    border-color: color-mix(in srgb, var(--violet) 55%, transparent);
-    box-shadow: 0 28px 60px -20px color-mix(in srgb, var(--violet) 60%, transparent);
-  }
-  /* 光泽扫过 */
-  .deck.collapsed .deck-grid > .dcard .glass::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.28) 50%, transparent 65%);
-    transform: translateX(-120%);
-  }
-  .deck.collapsed .deck-grid > .dcard.is-active .glass::after { opacity: 1; transform: translateX(120%); transition: transform 0.8s ease, opacity 0.2s; }
+  .deck.collapsed .deck-grid > .dcard.is-active .card { border-color: var(--acid); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8); }
+  .deck.collapsed:has(.is-active) .deck-grid > .dcard:not(.is-active) .card::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: color-mix(in srgb, var(--bg) 45%, transparent); }
   /* 测量时去掉变换;首次布局前先藏起来,避免闪一下 */
   .deck.measuring .deck-grid > .dcard { transform: none !important; transition: none !important; }
   .deck.no-anim .deck-grid, .deck.no-anim .deck-grid > .dcard { transition: none !important; }
   .deck:not([data-laid]) .deck-grid { visibility: hidden; }
-
-  /* 收起时卡牌不透明,叠在一起不会透出后面的字;两侧的牌略暗,显出层次 */
-  .deck .glass { transition: background-color 0.4s, box-shadow 0.3s, border-color 0.3s; }
-  .deck.collapsed .deck-grid > .dcard .glass {
-    background: color-mix(in srgb, var(--bg) 86%, var(--fg) 14%);
-    -webkit-backdrop-filter: none; backdrop-filter: none;
-    box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.7);
-  }
-  .deck.collapsed .deck-grid > .dcard:not(.is-active) .glass::before {
-    content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none;
-    background: rgba(0, 0, 0, 0.18);
-  }
-
-  /* 卡牌自带的逐张渐显会让牌半透明地叠在一起,这里关掉,改成整副牌一起淡入 */
-  .deck .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .deck[data-laid] .deck-grid { animation: deck-in 0.6s ease both; }
-  @keyframes deck-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-
-  /* 展开后:回到网格,保留普通卡片的悬浮效果 */
+  .deck[data-laid] .deck-grid { animation: deck-in 0.8s var(--ease) both; }
+  @keyframes deck-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  /* 展开后:回到网格 */
   .deck:not(.collapsed) .deck-grid > .dcard { transform: none; }
 
-  .deck-hint {
-    position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
-    padding: 0.45rem 1.1rem; border-radius: 999px; font-size: 0.85rem; color: var(--muted);
-    background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(12px);
-    transition: opacity 0.3s;
-  }
+  .deck-hint { position: absolute; z-index: 40; left: 50%; bottom: -3.6rem; transform: translateX(-50%); padding: 0.55rem 1.2rem; font-size: 0.82rem; letter-spacing: 0.12em; color: var(--dim); background: var(--bg); border: 1px solid var(--line); transition: opacity 0.3s, color 0.25s, border-color 0.25s; }
   .deck:not(.collapsed) .deck-hint { opacity: 0; pointer-events: none; }
-  .deck.collapsed .deck-hint:hover { color: var(--violet); }
+  .deck.collapsed .deck-hint:hover { color: var(--ink); border-color: var(--ink); }
+
+  /* 翻面:背面整张是亮色 */
+  .flip { position: relative; height: 100%; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.3, 1.25, 0.4, 1); }
+  .dcard.flipped .flip { transform: rotateY(180deg); }
+  .flip-front { height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .flip-back { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 3.25rem 1.4rem 1.4rem; overflow: hidden; transform: rotateY(180deg); -webkit-backface-visibility: hidden; backface-visibility: hidden; background: var(--acid); color: var(--on-acid); }
+  .flip-back .mono { font-size: 0.7rem; opacity: 0.65; }
+  .flip-back h3 { margin-top: 0.5rem; font-size: 1.5rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+  .flip-status { display: flex; align-items: center; gap: 0.6rem; margin-top: 1rem; font-size: 0.86rem; }
+  .flip-status i { width: 0.5rem; height: 0.5rem; background: var(--on-acid); flex: none; }
+  .flip-quote { margin-top: 1rem; padding-left: 0.8rem; border-left: 2px solid var(--on-acid); font-size: 0.92rem; line-height: 1.7; font-weight: 600; }
+  .flip-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 1.1rem; }
+  .flip-tags span { padding: 0.2rem 0.55rem; border: 1px solid var(--on-acid); font-size: 0.74rem; }
+  .flip-go { margin-top: auto; padding: 0.8rem 1rem; text-align: center; font-size: 0.88rem; letter-spacing: 0.08em; background: var(--on-acid); color: var(--acid); transition: letter-spacing 0.4s var(--ease); }
+  .flip-go:hover { letter-spacing: 0.2em; }
+  .flip-btn { position: absolute; left: 0.6rem; top: 0.6rem; z-index: 6; display: grid; place-items: center; width: 2rem; height: 2rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); transition: opacity 0.3s, rotate 0.6s var(--ease), background-color 0.2s, color 0.2s; }
+  .flip-btn:hover { rotate: 180deg; background: var(--fg); color: var(--bg); }
+  .deck.collapsed .flip-btn { opacity: 0; }
 
   @media (prefers-reduced-motion: reduce) {
-    .deck-grid, .deck-grid > .dcard { transition: none !important; }
+    .deck-grid, .deck-grid > .dcard, .flip { transition: none !important; }
   }
 </style>
 

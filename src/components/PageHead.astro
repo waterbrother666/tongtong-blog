@@ -1,0 +1,9 @@
+---
+// 列表页的页头:英文大字逐个字母升起,下面是中文名和数量
+interface Props { en: string; cn: string; count?: number; note?: string; }
+const { en, cn, count, note } = Astro.props;
+---
+<header class="phead">
+  <h1 data-drift="-40"><span class="sr-only">{cn}</span><span class="rise" aria-hidden="true">{[...en].map((c, i) => <span style={`--i:${i}`}>{c}</span>)}</span>{count !== undefined && <sup class="fade">({String(count).padStart(2, '0')})</sup>}</h1>
+  <p class="phead-cn fade" aria-hidden="true">{cn}{note && <span>{note}</span>}</p>
+</header>

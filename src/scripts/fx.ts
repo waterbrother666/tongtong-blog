@@ -172,8 +172,8 @@ if (!calm) {
 }
 document.addEventListener('astro:after-swap', () => {
   document.querySelector('.peek')?.classList.remove('on');
-  lenis?.scrollTo(0, { immediate: true, force: true });
-  if (location.hash) requestAnimationFrame(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView());
+  // 换页后的滚动位置由 Astro 决定(新页面回到顶部,后退时回到原来的位置),这里只让顺滑滚动跟上它
+  lenis?.scrollTo(scrollY, { immediate: true, force: true });
 });
 
 // ───────── 深浅色切换:新主题从按钮处圆形铺开 ─────────

@@ -33,7 +33,7 @@ function initField() {
   if (!field) {
     const q = new URLSearchParams(location.search).get('seed');
     try { field = mountField(cv, { look: look(), seed: q ? parseInt(q, 16) || lastSeed : lastSeed, shape: (document.body.dataset.shape as ShapeName) || 'knot' }); } catch { field = null; }
-    lastSeed = field?.seed;
+    lastSeed = field?.seed ?? lastSeed;
     if (import.meta.env.DEV) (window as any).__field = field;
   }
   if (field) document.querySelectorAll('[data-seed]').forEach((el) => (el.textContent = field!.seed.toString(16).toUpperCase().padStart(4, '0')));
@@ -189,6 +189,7 @@ if (!calm) {
 document.addEventListener('astro:after-swap', () => {
   document.querySelector('.peek')?.classList.remove('on');
   // 换页后的滚动位置由 Astro 决定(新页面回到顶部,后退时回到原来的位置),这里只让顺滑滚动跟上它
+  lenis?.resize();
   lenis?.scrollTo(scrollY, { immediate: true, force: true });
 });
 
@@ -509,12 +510,13 @@ function boot() {
 }
 // 首个页面在脚本就绪时立刻初始化:page-load 要等图片和字体全部下载完才来,
 // 网慢时入场页和渐显的内容会一直空着。之后每次换页由 page-load 负责。
-boot();
-let booted = true;
-document.addEventListener('astro:page-load', () => {
-  if (booted) booted = false;
-  else boot();
+let bootedBody: HTMLElement | null = null;
+function start() {
+  // 换页会换掉整个 body:只有 body 没换过(同一个页面的 page-load 迟到)才跳过初始化
+  if (bootedBody !== document.body) { bootedBody = document.body; boot(); }
   lenis?.resize();
   lastY = 0;
   onScroll();
-});
+}
+start();
+document.addEventListener('astro:page-load', start);

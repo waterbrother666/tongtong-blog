@@ -20,7 +20,7 @@
 
 html { background: var(--bg); color: var(--fg); scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; }
 body { font-family: var(--font-sans); overflow-x: clip; min-height: 100svh; display: flex; flex-direction: column; @apply antialiased; }
-main { flex: 1; position: relative; z-index: 2; }
+main { flex: 1; position: relative; z-index: 2; overflow-x: clip; }
 ::selection { background: var(--acid); color: var(--on-acid); }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .mono { font-family: var(--font-mono); letter-spacing: 0.04em; }

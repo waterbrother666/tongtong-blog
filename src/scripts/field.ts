@@ -34,7 +34,8 @@ export interface Field {
   setLook(look: FieldLook): void;
   /** 立刻推进若干帧(不等屏幕刷新) */
   step(frames: number): void;
-  destroy(): void;
+  /** release=false:保留画布的绘图上下文(上下文恢复后原地重建时用) */
+  destroy(release?: boolean): void;
 }
 
 const VERT = `
@@ -176,7 +177,15 @@ export function mountField(canvas: HTMLCanvasElement, opts: FieldOptions = {}): 
     return buf;
   };
   const seeds = new Float32Array(count * 4);
-  for (let i = 0; i < seeds.length; i++) seeds[i] = Math.random();
+  // 每个粒子的位置也由种子决定,同一个种子在同一台设备上得到同一件作品
+  let ps = (seed ^ 0x9e3779b9) >>> 0;
+  const prand = () => {
+    ps = (ps + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(ps ^ (ps >>> 15), 1 | ps);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < seeds.length; i++) seeds[i] = prand();
   attr('a_seed', 4, seeds, gl.STATIC_DRAW);
   const txt = new Float32Array(count * 2);
   const txtBuf = attr('a_txt', 2, txt, gl.DYNAMIC_DRAW);
@@ -319,13 +328,13 @@ export function mountField(canvas: HTMLCanvasElement, opts: FieldOptions = {}): 
     },
     setLook(next) { look = next; applyLook(); if (calm) draw(); },
     step(frames) { for (let i = 0; i < frames; i++) advance(1 / 60); draw(); },
-    destroy() {
+    destroy(release = true) {
       alive = false;
       cancelAnimationFrame(raf);
       ro.disconnect();
       removeEventListener('pointermove', onMove);
       document.removeEventListener('visibilitychange', onVis);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (release) gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
 }

@@ -8,7 +8,8 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const root = document.documentElement;
 
 // ───────── 顺滑滚动 ─────────
-const lenis = calm ? null : new Lenis({ lerp: 0.11, anchors: { offset: -90 } });
+// 目录侧栏内容超出时,滚轮留给它自己滚
+const lenis = calm ? null : new Lenis({ lerp: 0.11, anchors: { offset: -90 }, prevent: (el) => el.classList.contains('side') && el.scrollHeight > el.clientHeight });
 if (lenis) {
   const raf = (t: number) => { lenis.raf(t); requestAnimationFrame(raf); };
   requestAnimationFrame(raf);
@@ -17,13 +18,22 @@ if (lenis) {
 // ───────── 背景粒子:每个页面有自己的形状和姿态,换页时从一个形状变成另一个 ─────────
 let field: Field | null = null;
 let introOn = false;
+let enterIntro: (() => void) | null = null;
+let lastSeed: number | undefined;
 const look = (): FieldLook => (root.classList.contains('dark') ? { color: [0.68, 1, 0], additive: true } : { color: [0.05, 0.05, 0.04], additive: false });
 function initField() {
   const cv = document.querySelector<HTMLCanvasElement>('#field');
   if (!cv) return;
+  if (!cv.dataset.bound) {
+    cv.dataset.bound = '1';
+    // 显卡资源被系统收回(手机切后台常见)时粒子会消失:入场页不能把人关在外面,恢复后重建
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); enterIntro?.(); });
+    cv.addEventListener('webglcontextrestored', () => { field?.destroy(false); field = null; initField(); poseUpdate(); });
+  }
   if (!field) {
     const q = new URLSearchParams(location.search).get('seed');
-    try { field = mountField(cv, { look: look(), seed: q ? parseInt(q, 16) || undefined : undefined, shape: (document.body.dataset.shape as ShapeName) || 'knot' }); } catch { field = null; }
+    try { field = mountField(cv, { look: look(), seed: q ? parseInt(q, 16) || lastSeed : lastSeed, shape: (document.body.dataset.shape as ShapeName) || 'knot' }); } catch { field = null; }
+    lastSeed = field?.seed;
     if (import.meta.env.DEV) (window as any).__field = field;
   }
   if (field) document.querySelectorAll('[data-seed]').forEach((el) => (el.textContent = field!.seed.toString(16).toUpperCase().padStart(4, '0')));
@@ -43,7 +53,7 @@ function poseUpdate() {
   } else if (pose === 'dust') {
     field.to({ shape, scatter: 0.95, ox: 0, oy: 0, scale: 1, alpha: 0.45 });
   } else {
-    field.to({ shape, scatter: 0, ox: wide ? 0.5 : 0.25, oy: (wide ? 0.34 : 0.5) - 0.3 * k, scale: wide ? 0.7 : 0.62, alpha: 0.9 - 0.7 * clamp(p * 1.6) });
+    field.to({ shape, scatter: 0, ox: wide ? 0.5 : 0.25, oy: (wide ? 0.34 : 0.5) - 0.3 * k, scale: wide ? 0.7 : 0.62, alpha: 0.9 - 0.78 * clamp(p * 2.6) });
   }
 }
 
@@ -73,9 +83,11 @@ function initIntro() {
     removeEventListener('keydown', key);
     removeEventListener('resize', build);
     el.remove();
+    enterIntro = null;
     lenis?.start();
     poseUpdate();
   };
+  enterIntro = enter;
   const key = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); enter(); } };
   let down = { x: 0, y: 0 };
   el.addEventListener('pointermove', (e) => { el.style.cursor = onName(e.clientX, e.clientY) ? 'pointer' : 'default'; el.dataset.hot = onName(e.clientX, e.clientY) ? '1' : ''; });
@@ -162,13 +174,17 @@ if (!calm) {
     c.classList.add('in');
     const load = e.loader;
     e.loader = async () => { await Promise.all([load(), new Promise((r) => setTimeout(r, 560))]); };
+    // 这次换页中途被取消(比如还没换完就按了后退)时不会有 page-load,幕布要自己收起
+    e.signal?.addEventListener('abort', lift);
   });
-  document.addEventListener('astro:page-load', () => {
+  const lift = () => {
     const c = curtain();
     if (!c?.classList.contains('in')) return;
     c.classList.replace('in', 'out');
     setTimeout(() => c.classList.remove('out'), 700);
-  });
+  };
+  document.addEventListener('astro:page-load', lift);
+  addEventListener('pageshow', (e) => { if (e.persisted) curtain()?.classList.remove('in', 'out'); });
 }
 document.addEventListener('astro:after-swap', () => {
   document.querySelector('.peek')?.classList.remove('on');
@@ -482,7 +498,7 @@ function pickStep(svg: SVGSVGElement, step: Element | null) {
   cap.append(b, `:${body}${chip ? `(${chip.textContent})` : ''}`);
 }
 
-document.addEventListener('astro:page-load', () => {
+function boot() {
   initField();
   initIntro();
   initStory();
@@ -490,6 +506,14 @@ document.addEventListener('astro:page-load', () => {
   initReveal();
   initToc();
   initAnchors();
+}
+// 首个页面在脚本就绪时立刻初始化:page-load 要等图片和字体全部下载完才来,
+// 网慢时入场页和渐显的内容会一直空着。之后每次换页由 page-load 负责。
+boot();
+let booted = true;
+document.addEventListener('astro:page-load', () => {
+  if (booted) booted = false;
+  else boot();
   lenis?.resize();
   lastY = 0;
   onScroll();
